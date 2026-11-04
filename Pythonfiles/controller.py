@@ -7,6 +7,9 @@ import os
 GPIO.setmode(GPIO.BCM)
 GPIO.setup(2,GPIO.IN)
 print(GPIO.input(2))
+
+#The raspberry pi5 communicates with the BRADY RFID reader through TCP packets, more info on the packets can be found online https://github.com/NordicID/nur_sdk/tree/master/embedded
+#This program uses the following send(begins the RFID module), read, clear, and ping which are defined in the nur_sdk pdfs.
 packetsend = bytes.fromhex(
     "a5 06 00 00 00 5c 39 00 00 0a 14 fa"    
 )
@@ -22,16 +25,23 @@ packetclear = bytes.fromhex(
     
 )
 print("packet initialized")
+#cmd1 starts the dji telemmetry program
+#cmd2 stops the dji telemmetry program
 cmd1 = ["sudo", "/home/samalab/git/Payload-SDK/build/bin/dji_sdk_demo_linux_cxx"]
 cmd2 = ["sudo", "pkill", "-f",  "dji_sdk_demo_linux_cxx"]
+
 while True:
     stateone = GPIO.input(2)
     if (stateone == 0): #flip to brk to continue
         break
+        
+#Create TCP socket
 s = socket.socket()
 print("Socket created")
 s.connect(('172.168.253.150',4333))
 print("Socket connected")
+
+#Monitors traffic on the ethernet cable, collects data that the BRADY RFID reader sends back.
 p = subprocess.Popen([
     "sudo",
     "tshark",
@@ -42,19 +52,21 @@ p = subprocess.Popen([
     "-w",
     "/tmp/capture3.pcap"
     ])
+#Starts the dji telemmetry program
 pdji = subprocess.Popen(cmd1,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-print("setting up shark, running DJI program")
 time.sleep(6)
 print("sending commands")
 s.sendall(packetping)
 time.sleep(0.5)
+
+#RFID read loop
 while True:
    
     s.sendall(packetsend)
-    time.sleep(21.4)
+    time.sleep(21.4) #RFID module scans continuously for around 21 seconds, and than automatically turns off.
     state= GPIO.input(2)
     if (state == 0): #flip to brk to continue
-        subprocess.run(cmd2)
+        subprocess.run(cmd2) #Stops DJI program
         break
 print("Scanning end,DJI end")
 """ 
@@ -65,6 +77,7 @@ time.sleep(0.5)"
 """
 print("Done, terminating shark")
 
+
 try:
     p.send_signal(signal.SIGINT)
     print("wait")
@@ -74,6 +87,7 @@ except subprocess.TimeoutExpired:
 
 print("Done")
 
+#Exctracts relevant data fields from the capture file.
 with open("/home/samalab/NurAPI/data/data.txt", "w") as f:
     p2 = subprocess.Popen([
         "sudo",
@@ -92,7 +106,7 @@ with open("/home/samalab/NurAPI/data/data.txt", "w") as f:
     
 time.sleep(2)
 print("end")
-
+#Removes capture file after used.
 path = "/tmp/capture3.pcap"
 if os.path.exists(path):
     subprocess.run([
@@ -103,5 +117,6 @@ if os.path.exists(path):
        
        ])
 
+#Runs the filter program for the data.
 print("Done, Filtering for RSSI")
 subprocess.run(["sudo","/home/samalab/NurAPI/filter/filchange.sh"])

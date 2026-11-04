@@ -1,5 +1,6 @@
 [Unit]
 Description=Configure USB flashing port for device mode
+
 [Service]
 Type=Simple
 RemainAfterExit=yes
