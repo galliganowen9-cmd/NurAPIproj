@@ -3,20 +3,26 @@
 #Program filters through hex data to return RSSI, and other related metadata
 #
 G="/home/samalab/NurAPI/data"
+
+#Stage one
 sudo awk 'NF >= 2 && $2 !~ /^a50/ {
 	print $1 " " substr($2,27) 
 }' $G/data.txt > $G/orgdata.txt
+
+#Stage two
 sudo awk '{
 	print $1 " " substr($2,1,length($2)-4) " "
 
 }' $G/orgdata.txt > $G/tempdata2.txt && mv $G/tempdata2.txt $G/orgdata.txt
 
+#Stage three
 sudo awk '{
 	for (i = 1;i<=NF;i++){
 		print $i
 	}
 }' $G/orgdata.txt > $G/tempdata2.txt && mv $G/tempdata2.txt $G/orgdata.txt
 
+#Stage four
 sudo awk '{
 	if (NR %2 == 0){
         	for (i=1;i<=length($0);i++){
@@ -40,6 +46,7 @@ sudo awk '{
 	}
 }' $G/orgdata.txt > $G/tempdata2.txt && mv $G/tempdata2.txt $G/orgdata.txt
 
+#Stage five
 sudo awk '{
         if ($0 ~ /^[0-9]+\.[0-9]+$/){
 		printf "\n"
