@@ -8,7 +8,8 @@ GPIO.setmode(GPIO.BCM)
 GPIO.setup(2,GPIO.IN)
 print(GPIO.input(2))
 
-#The raspberry pi5 communicates with the BRADY RFID reader through TCP packets, more info on the packets can be found online https://github.com/NordicID/nur_sdk/tree/master/embedded
+#The raspberry pi5 communicates with the BRADY RFID reader through TCP packets, more info on the packets can be found online https://github.com/NordicID under the embedded folder, the exact link
+#Is listed in the technical document reference
 #This program uses the following send(begins the RFID module), read, clear, and ping which are defined in the nur_sdk pdfs.
 packetsend = bytes.fromhex(
     "a5 06 00 00 00 5c 39 00 00 0a 14 fa"    
